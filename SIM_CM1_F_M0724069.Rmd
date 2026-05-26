@@ -1,0 +1,1545 @@
+---
+title: "Segmentasi Pelanggan Rental DVD Berbasis RFM Menggunakan K-Medoids Clustering pada Database Sakila"
+subtitle: "Mata Kuliah Sistem Informasi Manajemen"
+author: "Nama: Namira Fawwaz Zakia  | NIM: M0724069  | Kelas: F"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 4
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    number_sections: true
+    code_folding: show
+    self_contained: true
+  pdf_document:
+    toc: true
+    toc_depth: 4
+    number_sections: true
+    latex_engine: xelatex
+    keep_tex: false
+header-includes:
+  - \usepackage{amsmath}
+  - \usepackage{booktabs}
+  - \usepackage{xcolor}
+  - \definecolor{accent}{HTML}{e94560}
+  - \usepackage{geometry}
+  - \geometry{margin=2.5cm}
+---
+
+```{=html}
+<!-- ═══════════════════════════════════════════════════════════
+     CUSTOM CSS — Dark / Light Dual Theme
+     Toggle: ubah class pada <body> menjadi "theme-dark" atau "theme-light"
+     ═══════════════════════════════════════════════════════════ -->
+<style>
+/* ── Google Fonts ─────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+/* ── CSS Variables (Light Theme Default) ──────────────────────── */
+:root {
+  --bg-primary:    #f0f2f5;
+  --bg-secondary:  #ffffff;
+  --bg-card:       #ffffff;
+  --bg-code:       #f8f9fa;
+  --text-primary:  #1a1d23;
+  --text-secondary:#4a5568;
+  --text-muted:    #718096;
+  --accent-1:      #e94560;
+  --accent-2:      #0f3460;
+  --accent-3:      #27ae60;
+  --accent-4:      #f39c12;
+  --accent-5:      #8e44ad;
+  --border:        #e2e8f0;
+  --shadow:        rgba(0,0,0,0.08);
+  --toc-bg:        #1a1d23;
+  --toc-text:      #a0aec0;
+  --toc-hover:     #ffffff;
+  --gradient-hero: linear-gradient(135deg, #1a1d23 0%, #16213e 50%, #0f3460 100%);
+  --c1-grad:       linear-gradient(135deg, #e94560, #c0392b);
+  --c2-grad:       linear-gradient(135deg, #0f3460, #1a5276);
+  --c3-grad:       linear-gradient(135deg, #27ae60, #1e8449);
+}
+
+/* ── Dark Theme Override ──────────────────────────────────────── */
+body.theme-dark, .theme-dark {
+  --bg-primary:    #0d1117;
+  --bg-secondary:  #161b22;
+  --bg-card:       #1c2128;
+  --bg-code:       #0d1117;
+  --text-primary:  #e6edf3;
+  --text-secondary:#8b949e;
+  --text-muted:    #6e7681;
+  --border:        #30363d;
+  --shadow:        rgba(0,0,0,0.4);
+  --toc-bg:        #0d1117;
+  --toc-text:      #8b949e;
+  --toc-hover:     #e6edf3;
+}
+
+/* ── Base ─────────────────────────────────────────────────────── */
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  color: var(--text-primary);
+  background-color: var(--bg-primary);
+  line-height: 1.8;
+  transition: background-color .3s, color .3s;
+}
+
+/* ── Theme Toggle Button ──────────────────────────────────────── */
+#theme-toggle {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 9999;
+  background: var(--accent-1);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  box-shadow: 0 4px 15px rgba(233,69,96,.4);
+  transition: transform .2s, box-shadow .2s;
+}
+#theme-toggle:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(233,69,96,.5); }
+
+/* ── Container & Document ─────────────────────────────────────── */
+.main-container { background: var(--bg-primary) !important; }
+.container-fluid { background: var(--bg-primary) !important; }
+
+/* ── TOC ──────────────────────────────────────────────────────── */
+#TOC {
+  background: var(--toc-bg) !important;
+  border-radius: 12px;
+  padding: 18px 16px;
+  border: 1px solid var(--border);
+}
+#TOC li a { color: var(--toc-text) !important; font-size: 12.5px; }
+#TOC li a:hover { color: var(--toc-hover) !important; text-decoration: none; }
+#TOC .active > a { color: var(--accent-1) !important; font-weight: 700; }
+
+/* ── Headings ─────────────────────────────────────────────────── */
+h1.title {
+  font-size: 2.4em; font-weight: 800;
+  color: var(--text-primary);
+  text-align: center;
+  border-bottom: 3px solid var(--accent-1);
+  padding-bottom: 14px;
+}
+h3.subtitle, h4.author, h4.date {
+  text-align: center;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+h1 {
+  color: var(--text-primary);
+  border-left: 5px solid var(--accent-1);
+  padding-left: 14px;
+  margin-top: 2rem;
+}
+h2 {
+  color: var(--text-primary);
+  border-left: 4px solid var(--accent-2);
+  padding-left: 12px;
+}
+h3 { color: var(--accent-2); }
+h4 { color: var(--accent-1); }
+
+/* ── Hero Banner ──────────────────────────────────────────────── */
+.hero {
+  background: var(--gradient-hero);
+  color: white;
+  padding: 44px 36px;
+  border-radius: 18px;
+  margin: 24px 0 36px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0,0,0,.25);
+}
+.hero h2 { color: white !important; border: none !important; padding: 0; font-size: 1.9em; }
+.hero p  { color: #a8d8ea; margin: 6px 0 0; font-size: 1.05em; }
+.hero .badge-row { margin-top: 18px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.hero .badge {
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.2);
+  color: white;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ── Info Boxes ───────────────────────────────────────────────── */
+.box {
+  border-radius: 12px;
+  padding: 18px 22px;
+  margin: 18px 0;
+  border-left: 5px solid;
+  background: var(--bg-card);
+  box-shadow: 0 2px 12px var(--shadow);
+}
+.box.blue   { border-color: #3498db; }
+.box.red    { border-color: var(--accent-1); }
+.box.green  { border-color: var(--accent-3); }
+.box.yellow { border-color: var(--accent-4); }
+.box.purple { border-color: var(--accent-5); }
+.box.dark   { border-color: var(--accent-2); }
+.box strong { display: block; margin-bottom: 8px; font-size: 1.05em; color: var(--text-primary); }
+.box p, .box li { color: var(--text-secondary); margin: 4px 0; }
+
+/* ── Stat Cards ───────────────────────────────────────────────── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+.stat-card {
+  background: var(--bg-card);
+  border-radius: 14px;
+  padding: 22px 16px;
+  text-align: center;
+  box-shadow: 0 4px 18px var(--shadow);
+  border-top: 4px solid var(--accent-1);
+  transition: transform .2s, box-shadow .2s;
+}
+.stat-card:hover { transform: translateY(-5px); box-shadow: 0 8px 30px var(--shadow); }
+.stat-card .num   { font-size: 1.9em; font-weight: 800; color: var(--accent-1); line-height: 1.1; }
+.stat-card .label { font-size: 0.78em; color: var(--text-muted); margin-top: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+
+/* ── Cluster Cards ────────────────────────────────────────────── */
+.cluster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.ccard {
+  border-radius: 16px;
+  padding: 24px 20px;
+  color: white;
+  box-shadow: 0 6px 24px rgba(0,0,0,.2);
+  transition: transform .2s;
+}
+.ccard:hover { transform: translateY(-4px); }
+.ccard h4 { color: white !important; margin: 0 0 12px; font-size: 1.1em; border: none !important; padding: 0 !important; }
+.ccard p  { margin: 5px 0; font-size: 0.87em; opacity: .92; }
+.ccard .tag { display: inline-block; background: rgba(255,255,255,.2); border-radius: 20px; padding: 2px 10px; font-size: 11px; font-weight: 700; margin-bottom: 8px; }
+.ccard.c1 { background: var(--c1-grad); }
+.ccard.c2 { background: var(--c2-grad); }
+.ccard.c3 { background: var(--c3-grad); }
+
+/* ── Code Blocks ──────────────────────────────────────────────── */
+pre {
+  background: var(--bg-code) !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--border) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 12.5px !important;
+  color: var(--text-primary) !important;
+}
+code { font-family: 'JetBrains Mono', monospace !important; color: var(--accent-1) !important; font-size: 12.5px !important; }
+pre code { color: var(--text-primary) !important; }
+
+/* ── Tables ───────────────────────────────────────────────────── */
+.table { background: var(--bg-card); color: var(--text-primary); }
+.table thead th { background: var(--accent-2) !important; color: white !important; font-weight: 700; }
+.table-striped > tbody > tr:nth-of-type(odd) { background: rgba(15,52,96,.06); }
+
+/* ── Plots container ──────────────────────────────────────────── */
+.plot-caption {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: -10px;
+  margin-bottom: 20px;
+}
+
+/* ── Step Numbers ─────────────────────────────────────────────── */
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px; height: 32px;
+  background: var(--accent-1);
+  color: white;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 14px;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+.step-row { display: flex; align-items: center; margin: 10px 0; color: var(--text-primary); font-weight: 600; }
+
+/* ── Pipeline Diagram ─────────────────────────────────────────── */
+.pipeline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 20px 0;
+}
+.pipe-step {
+  background: var(--bg-card);
+  border: 2px solid var(--accent-2);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-2);
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.pipe-arrow { color: var(--accent-1); font-size: 18px; font-weight: 900; }
+
+/* ── Footer ───────────────────────────────────────────────────── */
+.footer {
+  background: var(--toc-bg);
+  color: var(--toc-text);
+  text-align: center;
+  padding: 24px;
+  border-radius: 14px;
+  margin-top: 48px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+}
+.footer strong { color: var(--accent-1); }
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .hero h2 { font-size: 1.4em; }
+  .stat-grid { grid-template-columns: repeat(2,1fr); }
+  .cluster-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<!-- Theme Toggle Button -->
+<button id="theme-toggle" onclick="toggleTheme()">🌙 Dark Mode</button>
+
+<script>
+function toggleTheme() {
+  var body   = document.body;
+  var btn    = document.getElementById('theme-toggle');
+  var isDark = body.classList.contains('theme-dark');
+  if (isDark) {
+    body.classList.remove('theme-dark');
+    btn.textContent = '🌙 Dark Mode';
+    localStorage.setItem('theme','light');
+  } else {
+    body.classList.add('theme-dark');
+    btn.textContent = '☀️ Light Mode';
+    localStorage.setItem('theme','dark');
+  }
+}
+// Restore saved theme
+(function(){
+  var saved = localStorage.getItem('theme');
+  if (saved === 'dark') {
+    document.body.classList.add('theme-dark');
+    var btn = document.getElementById('theme-toggle');
+    if (btn) btn.textContent = '☀️ Light Mode';
+  }
+})();
+</script>
+```
+
+---
+
+# Pendahuluan
+
+<div class="box purple">
+<strong> Latar Belakang</strong>
+<p>
+Dalam industri rental media digital maupun fisik, memahami perilaku pelanggan merupakan pondasi dari strategi bisnis yang efektif. Database <strong>Sakila</strong> menyimpan rekam jejak transaksi rental DVD yang mencakup informasi pelanggan, film yang disewa, pembayaran, dan waktu transaksi, menjadikannya dataset yang kaya untuk analisis perilaku konsumen.
+</p>
+<p>
+Segmentasi pelanggan berbasis <strong>RFM (Recency, Frequency, Monetary)</strong> adalah pendekatan yang telah teruji di berbagai industri retail untuk mengidentifikasi kelompok-kelompok pelanggan dengan pola perilaku serupa. Dengan menggabungkan RFM dengan teknik <em>unsupervised machine learning</em>, perusahaan dapat merancang strategi pemasaran yang lebih presisi dan hemat biaya.
+</p>
+</div>
+
+**K-Medoids (PAM)**
+
+Berbeda dengan K-Means yang sensitif terhadap outlier (karena menggunakan rata-rata sebagai centroid), **K-Medoids** menggunakan titik data nyata sebagai representasi klaster (*medoid*) sehingga lebih robust saat data mengandung nilai ekstrem, seperti yang umumnya ditemukan pada data pengeluaran pelanggan.
+
+---
+
+# Tujuan
+
+<div class="box purple">
+<strong> Tujuan Analisis</strong>
+</div>
+
+<div class="step-row"><span class="step">1</span> Membangun profil pelanggan menggunakan metrik <strong>RFM</strong> (Recency, Frequency, dan Monetary).</div>
+<div class="step-row"><span class="step">2</span> Menentukan jumlah klaster optimal dan menerapkan <strong>K-Medoids (PAM)</strong> untuk segmentasi pelanggan.</div>
+<div class="step-row"><span class="step">3</span> Menginterpretasikan setiap segmen.</div>
+
+---
+
+# Landasan Teori
+
+## Kerangka Analisis RFM
+
+RFM adalah metode segmentasi yang menggunakan tiga dimensi perilaku pelanggan:
+
+$$
+\text{RFM} = \begin{cases}
+R & : \text{Recency — jarak hari dari transaksi terakhir ke tanggal referensi} \\
+F & : \text{Frequency — jumlah transaksi yang dilakukan pelanggan} \\
+M & : \text{Monetary — total nilai uang yang dibelanjakan pelanggan}
+\end{cases}
+$$
+
+## Algoritma K-Medoids (PAM)
+
+K-Medoids meminimalkan fungsi objektif berikut:
+
+$$
+\text{minimize} \sum_{k=1}^{K} \sum_{x_i \in C_k} d(x_i,\, m_k)
+$$
+
+Di mana:
+
+- $K$ = jumlah klaster
+- $C_k$ = himpunan objek dalam klaster $k$
+- $m_k$ = **medoid** klaster $k$ (titik data nyata, bukan rata-rata)
+- $d(x_i, m_k)$ = fungsi jarak (Euclidean atau Manhattan)
+
+**Keunggulan K-Medoids vs K-Means:**
+
+| Aspek | K-Means | K-Medoids (PAM) |
+|-------|---------|-----------------|
+| Centroid | Rata-rata (virtual) | Titik data nyata |
+| Sensitivitas outlier | **Tinggi** | **Rendah** ✓ |
+| Interpretabilitas | Sedang | **Tinggi** ✓ |
+| Kompleksitas | $O(nKI)$ | $O(K(n-K)^2)$ |
+| Cocok untuk data | Distribusi normal | **Data dengan outlier** ✓ |
+
+## Deteksi Outlier
+
+**Metode IQR (Interquartile Range):**
+
+$$
+\text{Outlier jika: } x < Q_1 - 1.5 \times \text{IQR} \quad \text{atau} \quad x > Q_3 + 1.5 \times \text{IQR}
+$$
+
+**Metode Z-Score:**
+
+$$
+Z_i = \frac{x_i - \bar{x}}{s} \qquad \text{Outlier jika } |Z_i| > 3
+$$
+
+## Silhouette Score
+
+$$
+s(i) = \frac{b(i) - a(i)}{\max\{a(i),\, b(i)\}}, \quad s(i) \in [-1, 1]
+$$
+
+Di mana $a(i)$ = rata-rata jarak intra-klaster, $b(i)$ = rata-rata jarak ke klaster terdekat. Semakin mendekati 1, semakin baik kualitas klaster.
+
+---
+
+# Persiapan: Library dan Koneksi Database
+
+## Memuat Library
+
+```{r libraries, message=FALSE, warning=FALSE}
+# Koneksi Database
+library(DBI)
+library(RMariaDB)
+
+# Manipulasi Data
+library(dplyr)
+library(tidyr)
+library(lubridate)
+
+# Visualisasi
+library(ggplot2)
+library(ggrepel)
+library(scales)
+library(patchwork)
+library(viridis)
+library(gridExtra)
+library(GGally)
+library(reshape2)
+library(cowplot)
+
+# Clustering & Statistik
+library(cluster)       # pam() untuk K-Medoids
+library(factoextra)    # fviz_*
+library(moments)       # skewness, kurtosis
+
+# Tabel & Output
+library(knitr)
+library(kableExtra)
+library(DT)
+
+cat("Semua library berhasil dimuat.\n")
+```
+
+## Koneksi ke Database Sakila
+
+```{r db_connect}
+conn <- dbConnect(
+  RMariaDB::MariaDB(),
+  dbname = "sakila",
+  host = "127.0.0.1",
+  port = 3306,
+  user = "root",
+  password = "password"
+)
+
+# Verifikasi koneksi
+if (dbIsValid(conn)) {
+  cat("Koneksi ke database Sakila berhasil!\n")
+  cat("Tabel yang tersedia:\n")
+  tbls <- dbListTables(conn)
+  print(tbls)
+} else {
+  stop("Koneksi gagal. Periksa kembali kredensial MySQL Anda.")
+}
+```
+
+## Ekstraksi Data RFM melalui SQL
+
+```{r extract_data}
+# Tanggal referensi = 1 hari setelah transaksi terakhir di database
+query_rfm <- "
+SELECT
+    c.customer_id,
+    CONCAT(c.first_name, ' ', c.last_name)          AS customer_name,
+    c.email,
+    ci.city,
+    co.country,
+    DATEDIFF(
+      (SELECT DATE_ADD(MAX(payment_date), INTERVAL 1 DAY) FROM payment),
+      MAX(p.payment_date)
+    )                                                AS recency,
+    COUNT(DISTINCT r.rental_id)                      AS frequency,
+    ROUND(SUM(p.amount), 2)                          AS monetary
+FROM customer     c
+JOIN address      a   ON c.address_id  = a.address_id
+JOIN city         ci  ON a.city_id     = ci.city_id
+JOIN country      co  ON ci.country_id = co.country_id
+JOIN rental       r   ON c.customer_id = r.customer_id
+JOIN payment      p   ON r.rental_id   = p.rental_id
+GROUP BY
+    c.customer_id, customer_name, c.email, ci.city, co.country
+ORDER BY
+    monetary DESC;
+"
+
+rfm_raw <- dbGetQuery(conn, query_rfm)
+
+# Tutup koneksi setelah selesai mengambil data
+dbDisconnect(conn)
+cat("Koneksi database ditutup.\n")
+cat(sprintf("Data berhasil diekstrak: %d baris × %d kolom\n",
+            nrow(rfm_raw), ncol(rfm_raw)))
+```
+
+---
+
+# Exploratory Data Analysis (EDA)
+
+## Gambaran Dataset
+
+```{r glimpse_data}
+glimpse(rfm_raw)
+```
+
+```{r head_data}
+rfm_raw <- rfm_raw %>%
+  mutate(
+    recency   = as.numeric(recency),
+    frequency = as.numeric(frequency)
+  )
+
+rfm_raw %>%
+  head(10) %>%
+  select(customer_id, customer_name, city, country, recency, frequency, monetary) %>%
+  kable(caption = "Tabel 1. 10 Baris Pertama Dataset RFM",
+        align   = "clllrrr") %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered","responsive"),
+    full_width = TRUE
+  ) %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460")
+```
+
+## Pengecekan Missing Value
+
+```{r missing_values}
+# Hitung missing value per kolom
+mv_check <- rfm_raw %>%
+  summarise(across(everything(), ~sum(is.na(.)))) %>%
+  pivot_longer(everything(),
+               names_to  = "Kolom",
+               values_to = "Jumlah_NA") %>%
+  mutate(
+    Persen_NA = round(Jumlah_NA / nrow(rfm_raw) * 100, 2),
+    Status    = ifelse(Jumlah_NA == 0, "Lengkap", "Ada Missing")
+  )
+
+mv_check %>%
+  kable(caption = "Tabel 2. Pengecekan Missing Value per Kolom",
+        col.names = c("Kolom","Jumlah NA","Persen (%)","Status"),
+        align     = "lrrl") %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered"),
+    full_width = FALSE, position = "center"
+  ) %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460") %>%
+  row_spec(which(mv_check$Jumlah_NA > 0),
+           bold = TRUE, background = "#fdecea")
+
+total_na <- sum(mv_check$Jumlah_NA)
+cat(sprintf("\n Total missing value: %d\n", total_na))
+if (total_na == 0) {
+  cat("Dataset bersih, tidak ada missing value.\n")
+} else {
+  cat("Terdapat missing value yang perlu ditangani.\n")
+}
+```
+
+## Statistik Deskriptif
+
+```{r descriptive_stats}
+rfm_stats <- rfm_raw %>%
+  mutate(across(c(recency, frequency, monetary), as.numeric)) %>%
+  select(recency, frequency, monetary) %>%
+  summarise(
+    across(everything(), list(
+      N       = ~sum(!is.na(.)),
+      Min     = ~min(., na.rm = TRUE),
+      Q1      = ~quantile(., 0.25, na.rm = TRUE),
+      Median  = ~median(., na.rm = TRUE),
+      Mean    = ~mean(., na.rm = TRUE),
+      Q3      = ~quantile(., 0.75, na.rm = TRUE),
+      Max     = ~max(., na.rm = TRUE),
+      SD      = ~sd(., na.rm = TRUE),
+      Skew    = ~moments::skewness(., na.rm = TRUE),
+      Kurt    = ~moments::kurtosis(., na.rm = TRUE)
+    ), .names = "{.col}__{.fn}")
+  )
+
+rfm_stats %>%
+  kable(
+    caption = "Tabel 3. Statistik Deskriptif Variabel RFM",
+    align = rep("c", ncol(rfm_stats))
+  ) %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered","responsive"),
+    full_width = TRUE
+  ) %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460") %>%
+  column_spec(1, bold = TRUE, color = "white", background = "#1a1a2e") %>%
+  add_header_above(c(
+    "Recency" = 10,
+    "Frequency" = 10,
+    "Monetary" = 10
+  ),
+  bold = TRUE,
+  color = "white",
+  background = "#16213e")
+```
+
+## Distribusi Variabel RFM
+
+```{r rfm_distribution, fig.height=10, fig.width=11}
+# Tema kustom untuk semua plot
+theme_rfm <- theme_minimal(base_size = 12, base_family = "sans") +
+  theme(
+    plot.title       = element_text(face = "bold", size = 13, color = "#1a1a2e"),
+    plot.subtitle    = element_text(size = 10.5, color = "#7f8c8d"),
+    plot.caption     = element_text(size = 9, color = "#95a5a6", hjust = 0),
+    panel.grid.minor = element_blank(),
+    panel.grid.major = element_line(color = "#ecf0f1", linewidth = .4),
+    axis.title       = element_text(color = "#2c3e50", size = 11),
+    axis.text        = element_text(color = "#555555"),
+    strip.text       = element_text(face = "bold"),
+    legend.position  = "none"
+  )
+
+col_r <- "#e94560"
+col_f <- "#0f3460"
+col_m <- "#27ae60"
+
+# Recency
+p_hist_r <- ggplot(rfm_raw, aes(x = recency)) +
+  geom_histogram(bins = 30, fill = col_r, color = "white", alpha = .85) +
+  geom_vline(aes(xintercept = mean(recency)),
+             color = "#1a1a2e", linetype = "dashed", linewidth = .9,
+             show.legend = FALSE) +
+  geom_vline(aes(xintercept = median(recency)),
+             color = "#f39c12", linetype = "dotted", linewidth = .9,
+             show.legend = FALSE) +
+  annotate("text", x = mean(rfm_raw$recency) + 1,
+           y = Inf, vjust = 2, hjust = 0, size = 3.2,
+           label = paste0("Mean=", round(mean(rfm_raw$recency),1)),
+           color = "#1a1a2e", fontface = "bold") +
+  labs(title = "Distribusi Recency",
+       subtitle = "Semakin kecil = semakin aktif",
+       x = "Recency (hari)", y = "Frekuensi",
+       caption = "-- Mean  .... Median") +
+  theme_rfm
+
+p_box_r <- ggplot(rfm_raw, aes(y = recency)) +
+  geom_boxplot(fill = col_r, color = "#1a1a2e", alpha = .8,
+               outlier.color = "#e94560", outlier.size = 2.5) +
+  labs(title = "Boxplot Recency", y = "Recency (hari)", x = "") +
+  theme_rfm +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
+
+# Frequency
+p_hist_f <- ggplot(rfm_raw, aes(x = frequency)) +
+  geom_histogram(bins = 30, fill = col_f, color = "white", alpha = .85) +
+  geom_vline(aes(xintercept = mean(frequency)),
+             color = col_r, linetype = "dashed", linewidth = .9) +
+  geom_vline(aes(xintercept = median(frequency)),
+             color = "#f39c12", linetype = "dotted", linewidth = .9) +
+  annotate("text", x = mean(rfm_raw$frequency) + .3,
+           y = Inf, vjust = 2, hjust = 0, size = 3.2,
+           label = paste0("Mean=", round(mean(rfm_raw$frequency),1)),
+           color = col_r, fontface = "bold") +
+  labs(title = "Distribusi Frequency",
+       subtitle = "Jumlah transaksi per pelanggan",
+       x = "Frequency (transaksi)", y = "Frekuensi",
+       caption = "-- Mean  .... Median") +
+  theme_rfm
+
+p_box_f <- ggplot(rfm_raw, aes(y = frequency)) +
+  geom_boxplot(fill = col_f, color = "#1a1a2e", alpha = .8,
+               outlier.color = col_f, outlier.size = 2.5) +
+  labs(title = "Boxplot Frequency", y = "Frequency", x = "") +
+  theme_rfm +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
+
+# Monetary
+p_hist_m <- ggplot(rfm_raw, aes(x = monetary)) +
+  geom_histogram(bins = 30, fill = col_m, color = "white", alpha = .85) +
+  geom_vline(aes(xintercept = mean(monetary)),
+             color = "#1a1a2e", linetype = "dashed", linewidth = .9) +
+  geom_vline(aes(xintercept = median(monetary)),
+             color = "#f39c12", linetype = "dotted", linewidth = .9) +
+  annotate("text", x = mean(rfm_raw$monetary) + .5,
+           y = Inf, vjust = 2, hjust = 0, size = 3.2,
+           label = paste0("Mean=$", round(mean(rfm_raw$monetary),1)),
+           color = "#1a1a2e", fontface = "bold") +
+  labs(title = "Distribusi Monetary",
+       subtitle = "Total pengeluaran per pelanggan (USD)",
+       x = "Monetary (USD)", y = "Frekuensi",
+       caption = "-- Mean  .... Median") +
+  theme_rfm
+
+p_box_m <- ggplot(rfm_raw, aes(y = monetary)) +
+  geom_boxplot(fill = col_m, color = "#1a1a2e", alpha = .8,
+               outlier.color = col_m, outlier.size = 2.5) +
+  labs(title = "Boxplot Monetary", y = "Monetary (USD)", x = "") +
+  theme_rfm +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())
+
+# Layout 3×2
+(p_hist_r | p_box_r) /
+(p_hist_f | p_box_f) /
+(p_hist_m | p_box_m) +
+  plot_annotation(
+    title   = "Gambar 1. Distribusi dan Boxplot Variabel RFM",
+    theme   = theme(
+      plot.title = element_text(face = "bold", size = 15, color = "#1a1a2e")
+    )
+  )
+```
+
+<div class="box purple">
+<strong> Interpretasi Gambar 1. Distribusi dan Boxplot RFM</strong>
+<p><strong>Recency:</strong> Histogram menunjukkan distribusi yang tidak merata. Terdapat dua kelompok yaitu pelanggan dengan recency rendah (baru menyewa) dan tinggi (sudah lama tidak menyewa). Hasil boxplot juga memperlihatkan sebaran data yang cukup lebar, yang menunjukkan adanya variasi tingkat aktivitas pelanggan yang tinggi.</p>
+<p><strong>Frequency:</strong> Distribusi cenderung normal atau sedikit right-skewed. Dari boxplot terlihat terdapat beberapa outlier (pelanggan dengan frekuensi sangat rendah dan pelanggan dengan frekuensi sangat tinggi).</p>
+<p><strong>Monetary:</strong> Distribusi cenderung right-skewed, sebagian besar pelanggan menghabiskan jumlah moderat, sementara sedikit pelanggan menghabiskan jauh lebih banyak. Hal ini juga diperkuat oleh adanya beberapa outlier pada boxplot Monetary.</p>
+</div>
+
+## Korelasi antar Variabel RFM
+
+```{r correlation_plot, fig.height=5.5, fig.width=9}
+rfm_cor <- rfm_raw %>% select(recency, frequency, monetary)
+cor_matrix <- cor(rfm_cor)
+
+# Heatmap korelasi
+cor_melt <- melt(cor_matrix)
+names(cor_melt) <- c("Var1","Var2","Korelasi")
+
+p_heatmap <- ggplot(cor_melt, aes(x = Var1, y = Var2, fill = Korelasi)) +
+  geom_tile(color = "white", linewidth = .8) +
+  geom_text(aes(label = round(Korelasi, 3)),
+            fontface = "bold", size = 5) +
+  scale_fill_gradient2(
+    low = "#0f3460", mid = "white", high = "#e94560",
+    midpoint = 0, limits = c(-1, 1),
+    name = "Korelasi Pearson"
+  ) +
+  scale_x_discrete(labels = c("Recency","Frequency","Monetary")) +
+  scale_y_discrete(labels = c("Recency","Frequency","Monetary")) +
+  labs(title    = "Gambar 2a. Heatmap Korelasi RFM",
+       subtitle = "Pearson Correlation Matrix",
+       x = NULL, y = NULL) +
+  theme_rfm +
+  theme(legend.position = "right",
+        axis.text = element_text(face = "bold", size = 11))
+
+# Scatter matrix (pairs)
+p_pairs <- ggpairs(
+  rfm_cor,
+  columnLabels = c("Recency","Frequency","Monetary"),
+  upper = list(continuous = wrap("cor", size = 5, color = "#e94560")),
+  lower = list(continuous = wrap("points", alpha = .3, size = .9,
+                                  color = "#0f3460")),
+  diag  = list(continuous = wrap("densityDiag", fill = "#27ae60", alpha = .5)),
+  progress = FALSE
+) +
+  labs(title    = "Gambar 2b. Scatter Matrix RFM",
+       subtitle = "Korelasi, distribusi, dan scatter antar variabel") +
+  theme_rfm
+
+print(p_heatmap)
+print(p_pairs)
+```
+
+<div class="box purple">
+<strong> Interpretasi Gambar 2. Korelasi antar Variabel RFM</strong>
+<p><strong>Recency vs Frequency:</strong> Memiliki korelasi negatif lemah (-0.101), yang ada pelanggan frekuensi tinggi yang sudah lama tidak menyewa.</p>
+<p><strong>Frequency vs Monetary:</strong> Memiliki korelasi positif yang kuat (0.871) menunjukkan bahwa semakin sering pelanggan melakukan penyewaan DVD, semakin besar total biaya yang dikeluarkan.</p>
+<p><strong>Recency vs Monetary:</strong> Memiliki korelasi yang lemah (-0.019) menunjukkan bahwa total pengeluaran tidak selalu menjamin pelanggan tetap aktif.</p>
+</div>
+
+---
+
+# Deteksi dan Penanganan Outlier
+
+## Deteksi Outlier Metode IQR
+
+```{r outlier_iqr}
+detect_outlier_iqr <- function(x, var_name) {
+  Q1  <- quantile(x, .25)
+  Q3  <- quantile(x, .75)
+  IQR <- Q3 - Q1
+  lb  <- Q1 - 1.5 * IQR
+  ub  <- Q3 + 1.5 * IQR
+  out_idx <- which(x < lb | x > ub)
+  tibble(
+    Variabel        = var_name,
+    Q1              = round(Q1, 3),
+    Q3              = round(Q3, 3),
+    IQR             = round(IQR, 3),
+    Batas_Bawah     = round(lb, 3),
+    Batas_Atas      = round(ub, 3),
+    Jml_Outlier     = length(out_idx),
+    Persen_Outlier  = round(length(out_idx) / length(x) * 100, 2)
+  )
+}
+
+outlier_report <- bind_rows(
+  detect_outlier_iqr(rfm_raw$recency,   "Recency"),
+  detect_outlier_iqr(rfm_raw$frequency, "Frequency"),
+  detect_outlier_iqr(rfm_raw$monetary,  "Monetary")
+)
+
+outlier_report %>%
+  kable(caption = "Tabel 4. Deteksi Outlier Metode IQR",
+        align   = "lrrrrrrr") %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered","responsive"),
+    full_width = TRUE
+  ) %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460") %>%
+  column_spec(1, bold = TRUE, color = "white", background = "#1a1a2e") %>%
+  row_spec(which(outlier_report$Jml_Outlier > 0),
+           background = "red")
+```
+
+## Deteksi Outlier Metode Z-Score
+
+```{r outlier_zscore}
+detect_outlier_zscore <- function(x, var_name, threshold = 3) {
+  z   <- (x - mean(x)) / sd(x)
+  out <- which(abs(z) > threshold)
+  tibble(
+    Variabel       = var_name,
+    Mean           = round(mean(x), 3),
+    SD             = round(sd(x), 3),
+    Z_Threshold    = threshold,
+    Jml_Outlier    = length(out),
+    Persen_Outlier = round(length(out) / length(x) * 100, 2),
+    Min_Z          = round(min(abs(z[out])), 3),
+    Max_Z          = round(max(abs(z[out])), 3)
+  )
+}
+
+z_report <- bind_rows(
+  detect_outlier_zscore(rfm_raw$recency,   "Recency"),
+  detect_outlier_zscore(rfm_raw$frequency, "Frequency"),
+  detect_outlier_zscore(rfm_raw$monetary,  "Monetary")
+)
+
+z_report %>%
+  mutate(
+    across(c(Min_Z, Max_Z), ~ifelse(is.infinite(.) | is.nan(.), "—", as.character(.)))
+  ) %>%
+  kable(caption = "Tabel 5. Deteksi Outlier Metode Z-Score (|Z| > 3)",
+        align   = "lrrrrrrr") %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered"),
+    full_width = TRUE
+  ) %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460") %>%
+  column_spec(1, bold = TRUE, color = "white", background = "#1a1a2e")
+```
+
+## Visualisasi Outlier
+
+```{r outlier_viz, fig.height=8, fig.width=11}
+# Identifikasi outlier per variabel dengan IQR
+flag_outlier <- function(x) {
+  Q1 <- quantile(x, .25); Q3 <- quantile(x, .75); IQR <- Q3 - Q1
+  x < (Q1 - 1.5 * IQR) | x > (Q3 + 1.5 * IQR)
+}
+
+rfm_flagged <- rfm_raw %>%
+  mutate(
+    out_r = flag_outlier(recency),
+    out_f = flag_outlier(frequency),
+    out_m = flag_outlier(monetary),
+    any_outlier = out_r | out_f | out_m
+  )
+
+# Boxplot dengan outlier berwarna
+make_boxplot_out <- function(df, var, ylab, color_main, color_out) {
+  var_sym <- sym(var)
+  out_col <- sym(paste0("out_", substr(var, 1, 1)))
+  ggplot(df, aes(x = "", y = !!var_sym)) +
+    geom_boxplot(fill = color_main, color = "#1a1a2e", alpha = .7,
+                 outlier.shape = NA, width = .5) +
+    geom_jitter(aes(color = !!out_col), width = .25, alpha = .5, size = 1.5) +
+    scale_color_manual(values = c("FALSE" = "#95a5a6", "TRUE" = color_out),
+                       labels = c("Normal","Outlier"),
+                       name   = NULL) +
+    labs(title = paste0("Outlier: ", ylab),
+         x = NULL, y = ylab) +
+    theme_rfm +
+    theme(legend.position = "bottom",
+          legend.text = element_text(size = 10))
+}
+
+po_r <- make_boxplot_out(rfm_flagged, "recency",   "Recency (hari)",  "#e9456040", "#e94560")
+po_f <- make_boxplot_out(rfm_flagged, "frequency", "Frequency",       "#0f346040", "#0f3460")
+po_m <- make_boxplot_out(rfm_flagged, "monetary",  "Monetary (USD)",  "#27ae6040", "#27ae60")
+
+# Scatter: Frequency vs Monetary, tandai outlier
+p_scatter_out <- ggplot(rfm_flagged,
+                         aes(x = frequency, y = monetary,
+                             color = any_outlier, size = any_outlier)) +
+  geom_point(alpha = .65) +
+  scale_color_manual(values = c("FALSE" = "#95a5a6", "TRUE" = "#e94560"),
+                     labels = c("Normal","Outlier (≥1 variabel)"),
+                     name = NULL) +
+  scale_size_manual(values = c("FALSE" = 1.5, "TRUE" = 3), guide = "none") +
+  labs(title    = "Scatter: Frequency vs Monetary",
+       subtitle = "Titik merah = outlier pada ≥1 variabel RFM",
+       x = "Frequency", y = "Monetary (USD)") +
+  theme_rfm +
+  theme(legend.position = "bottom")
+
+(po_r | po_f | po_m | p_scatter_out) +
+  plot_annotation(
+    title    = "Gambar 3. Deteksi Outlier pada Variabel RFM",
+    subtitle = "Metode IQR — titik berwarna merah/tua adalah outlier",
+    theme    = theme(
+      plot.title    = element_text(face = "bold", size = 14, color = "#1a1a2e"),
+      plot.subtitle = element_text(size = 11, color = "#7f8c8d")
+    )
+  )
+```
+
+```{r outlier_summary}
+n_out <- sum(rfm_flagged$any_outlier)
+pct_out <- round(n_out / nrow(rfm_flagged) * 100, 1)
+cat(sprintf("Ringkasan Outlier:\n"))
+cat(sprintf("   - Outlier Recency   : %d pelanggan (%.1f%%)\n",
+            sum(rfm_flagged$out_r), mean(rfm_flagged$out_r)*100))
+cat(sprintf("   - Outlier Frequency : %d pelanggan (%.1f%%)\n",
+            sum(rfm_flagged$out_f), mean(rfm_flagged$out_f)*100))
+cat(sprintf("   - Outlier Monetary  : %d pelanggan (%.1f%%)\n",
+            sum(rfm_flagged$out_m), mean(rfm_flagged$out_m)*100))
+cat(sprintf("   - Total (≥1 var)    : %d pelanggan (%.1f%%)\n", n_out, pct_out))
+```
+
+<div class="box purple">
+<strong> Interpretasi Gambar 3. Deteksi Outlier</strong>
+<p><strong>Recency:</strong> Pelanggan dengan recency sangat tinggi (sudah sangat lama tidak menyewa) terdeteksi sebagai outlier. Mereka adalah pelanggan yang mungkin sudah churn namun masih terdaftar di database.</p>
+<p><strong>Frequency:</strong> Outlier pada frequency adalah pelanggan dengan jumlah sewa sangat tinggi, mereka adalah pelanggan VIP yang perilakunya berbeda secara ekstrem dari mayoritas.</p>
+<p><strong>Monetary:</strong> Outlier monetary (high spender) adalah pelanggan dengan total pengeluaran jauh di atas rata-rata <strong>Oleh karena itu digunakan K-Medoids</strong></p>
+<p>Scatter plot menunjukkan bahwa outlier tidak selalu bergerombol, tersebar di berbagai posisi sehingga diperlukan algoritma yang robust seperti K-Medoids (PAM).</p>
+</div>
+
+## Keputusan Penanganan Outlier
+
+<div class="box purple">
+<p>Berdasarkan hasil deteksi outlier, dipilih <strong>K-Medoids (PAM — Partitioning Around Medoids)</strong> karena:</p>
+<p>1. <strong>Robust terhadap outlier</strong> Centroid adalah titik data nyata, sehingga tidak terseret oleh nilai ekstrem.</p>
+<p>2. <strong>Lebih interpretatif</strong> Medoid adalah pelanggan nyata yang merepresentasikan klasternya, memudahkan pemahaman bisnis.</p>
+<p>3. <strong>Sesuai data RFM</strong> Data pengeluaran pelanggan hampir selalu memiliki distribusi right-skewed dengan outlier alami.</p>
+</div>
+
+---
+
+# Preprocessing
+
+## Robust Scaling
+
+Karena data mengandung outlier, digunakan **Robust Scaling** berbasis median dan IQR:
+
+$$
+x'_i = \frac{x_i - \text{median}(x)}{\text{IQR}(x)}
+$$
+
+```{r preprocessing}
+# Memastikan tipe data benar
+rfm_clean <- rfm_raw %>%
+  select(customer_id, customer_name, city, country,
+         recency, frequency, monetary) %>%
+  mutate(
+    recency   = as.numeric(recency),
+    frequency = as.numeric(frequency),
+    monetary  = as.numeric(monetary)
+  ) %>%
+  # Menangani jika ada NA (imputasi dengan median)
+  mutate(across(c(recency, frequency, monetary),
+                ~ifelse(is.na(.x), median(.x, na.rm = TRUE), .x)))
+
+# Robust Scaling
+robust_scale <- function(x) {
+  med <- median(x)
+  iq  <- IQR(x)
+  if (iq == 0) return(x - med)   # jika IQR=0, hanya center
+  (x - med) / iq
+}
+
+rfm_scaled <- rfm_clean %>%
+  mutate(
+    # Recency diinvert: nilai rendah = lebih aktif = lebih baik → skor tinggi
+    recency_sc   = -robust_scale(recency),
+    frequency_sc =  robust_scale(frequency),
+    monetary_sc  =  robust_scale(monetary)
+  )
+
+# Matrix untuk clustering
+X <- rfm_scaled %>%
+  select(recency_sc, frequency_sc, monetary_sc) %>%
+  as.matrix()
+
+rownames(X) <- rfm_scaled$customer_id
+
+cat("Preprocessing selesai.\n")
+cat(sprintf("Dimensi matrix input clustering: %d × %d\n", nrow(X), ncol(X)))
+
+# Verifikasi hasil scaling
+data.frame(
+  Variabel  = c("recency_sc","frequency_sc","monetary_sc"),
+  Median    = round(apply(X, 2, median), 4),
+  IQR       = round(apply(X, 2, IQR), 4),
+  Min       = round(apply(X, 2, min), 4),
+  Max       = round(apply(X, 2, max), 4)
+) %>%
+  kable(caption = "Tabel 6. Statistik Data Setelah Robust Scaling",
+        align   = "lrrrr") %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered"),
+    full_width = FALSE, position = "center"
+  ) %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460")
+```
+
+<div class="box purple">
+<strong> Interpretasi Preprocessing</strong>
+<p>Setelah Robust Scaling, setiap variabel memiliki median di sekitar 0 dan IQR di sekitar 1, memastikan ketiga dimensi RFM berkontribusi setara dalam perhitungan jarak. Nilai negatif/positif hanya menunjukkan posisi relatif terhadap median, tidak ada nilai yang "buruk". Recency yang diinvert memastikan bahwa pelanggan yang baru bertransaksi mendapatkan skor tinggi, selaras dengan interpretasi RFM standar (recency rendah = lebih baik).</p>
+</div>
+
+---
+
+# Penentuan Jumlah Klaster Optimal
+
+## Metode Elbow (WSS)
+
+```{r elbow_plot, fig.height=5, fig.width=9}
+set.seed(123)
+wss_vec <- sapply(1:8, function(k) {
+  pam(X, k = k, metric = "euclidean")$objective["swap"]
+})
+
+elbow_df <- tibble(k = 1:8, wss = wss_vec)
+
+ggplot(elbow_df, aes(x = k, y = wss)) +
+  geom_line(color = "#0f3460", linewidth = 1.3) +
+  geom_point(color = "#e94560", size = 4.5) +
+  geom_point(data = filter(elbow_df, k == 2),
+             color = "#27ae60", size = 8,
+             shape = 21, fill = NA, stroke = 2.5) +
+  annotate("label",
+           x = 2.5, y = elbow_df$wss[2],
+           label = "K = 2\n(Elbow)",
+           color = "#27ae60", fontface = "bold",
+           fill = "white", label.size = .5, size = 4) +
+  scale_x_continuous(breaks = 1:8) +
+  labs(
+    title    = "Gambar 4. Metode Elbow — K-Medoids (PAM)",
+    subtitle = "Swap Objective: titik siku menunjukkan K optimal",
+    x = "Jumlah Klaster (K)", y = "Swap Objective (PAM)"
+  ) +
+  theme_rfm
+```
+
+<div class="box purple">
+<strong>Interpretasi Gambar 4. Metode Elbow</strong>
+<p>Kurva Elbow menampilkan nilai <em>swap objective</em> PAM untuk setiap K. Penurunan tajam dari K=1 ke K=2 menandakan bahwa memisahkan data menjadi 2 klaster memberikan peningkatan signifikan dalam homogenitas kelompok. Setelah K=2, penurunan menjadi lebih landai. Titik siku yang jelas pada <strong>K=2</strong> sehingga ini sebagai jumlah klaster yang optimal.</p>
+</div>
+
+## Metode Silhouette
+
+```{r silhouette_k, fig.height=5, fig.width=9}
+set.seed(123)
+sil_vec <- sapply(2:8, function(k) {
+  pm  <- pam(X, k = k, metric = "euclidean")
+  ss  <- silhouette(pm$clustering, dist(X))
+  mean(ss[, 3])
+})
+
+sil_df <- tibble(k = 2:8, sil = sil_vec)
+best_k <- sil_df$k[which.max(sil_df$sil)]
+
+ggplot(sil_df, aes(x = k, y = sil)) +
+  geom_line(color = "#8e44ad", linewidth = 1.3) +
+  geom_point(color = "#f39c12", size = 4.5) +
+  geom_point(data = filter(sil_df, k == best_k),
+             color = "#e94560", size = 8,
+             shape = 21, fill = NA, stroke = 2.5) +
+  annotate("label",
+           x = best_k + .3, y = max(sil_df$sil),
+           label = sprintf("K = %d\nSilhouette = %.3f", best_k, max(sil_df$sil)),
+           color = "#e94560", fontface = "bold",
+           fill = "white", label.size = .5, size = 4) +
+  scale_x_continuous(breaks = 2:8) +
+  scale_y_continuous(labels = number_format(accuracy = .001)) +
+  labs(
+    title    = "Gambar 5. Silhouette Score per Jumlah Klaster",
+    subtitle = "Nilai tertinggi menunjukkan pemisahan klaster terbaik",
+    x = "Jumlah Klaster (K)", y = "Rata-rata Silhouette Score"
+  ) +
+  theme_rfm
+```
+
+<div class="box purple">
+<strong>Interpretasi Gambar 5. Silhouette Score</strong>
+<p>Silhouette Score mengukur seberapa mirip setiap titik data dengan klasternya sendiri dibanding klaster tetangga. Nilai 0.415 menunjukkan struktur klaster sudah cukup terbentuk dan dapat dibedakan. Puncak tertinggi pada <strong>K=2</strong> menandakan bahwa dua klaster memberikan pemisahan paling optimal pada data ini.</p>
+</div>
+
+```{r k_decision}
+k_opt_table <- data.frame(
+  Metode = c("Elbow Method", "Silhouette Method", "Keputusan Akhir"),
+  Nilai_K = c(
+    2,
+    paste0(best_k, " (Score = ", round(max(sil_df$sil), 3), ")"),
+    "2 (Terpilih)"
+  )
+)
+
+k_opt_table %>%
+  knitr::kable(
+    caption = "Tabel 7. Penentuan Jumlah Klaster Optimal",
+    align = "lc"
+  ) %>%
+  kableExtra::kable_styling(
+    bootstrap_options = c("striped", "hover", "bordered", "responsive"),
+    full_width = TRUE
+  ) %>%
+  kableExtra::row_spec(
+    0,
+    bold = TRUE,
+    color = "white",
+    background = "#0f3460"
+  )
+```
+
+---
+
+# Pemodelan K-Medoids (PAM)
+
+## Melatih Model
+
+```{r kmedoids_model}
+set.seed(123)
+pam_model <- pam(
+  X,
+  k        = 2,
+  metric   = "euclidean",
+  stand    = FALSE
+)
+
+cat("Ringkasan Model K-Medoids (PAM)\n")
+cat(sprintf("Jumlah Klaster       : %d\n",     pam_model$k))
+cat(sprintf("Objective (Build)    : %.4f\n",   pam_model$objective["build"]))
+cat(sprintf("Objective (Swap)     : %.4f\n",   pam_model$objective["swap"]))
+cat(sprintf("Avg Silhouette Score : %.4f\n",
+            mean(silhouette(pam_model$clustering, dist(X))[,3])))
+
+cat("\n Medoid (indeks baris) \n")
+print(pam_model$id.med)
+
+cat("\n Distribusi Klaster \n")
+print(table(pam_model$clustering))
+```
+
+## Profil Klaster
+
+```{r cluster_profile}
+rfm_result <- rfm_clean %>%
+  mutate(cluster = factor(pam_model$clustering))
+
+cluster_profile <- rfm_result %>%
+  group_by(cluster) %>%
+  summarise(
+    N                = n(),
+    Persen           = round(n() / nrow(rfm_result) * 100, 1),
+    Recency_Mean     = round(mean(recency), 2),
+    Recency_Median   = round(median(recency), 2),
+    Frequency_Mean   = round(mean(frequency), 2),
+    Frequency_Median = round(median(frequency), 2),
+    Monetary_Mean    = round(mean(monetary), 2),
+    Monetary_Median  = round(median(monetary), 2),
+    Monetary_Total   = round(sum(monetary), 2),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(Monetary_Mean)) %>%
+  mutate(
+    Rank    = row_number(),
+    Segmen  = case_when(
+      Rank == 1 ~ "High-Value Customers",
+      Rank == 2 ~ "Low-Value Customers"
+    )
+  )
+
+cluster_profile %>%
+  select(cluster, Segmen, N, Persen,
+         Recency_Mean, Recency_Median,
+         Frequency_Mean, Frequency_Median,
+         Monetary_Mean, Monetary_Median, Monetary_Total) %>%
+  kable(
+    caption = "Tabel 8. Profil Lengkap Klaster K-Medoids",
+    col.names = c("Klaster","Segmen","N","(%)",
+                  "Mean","Median","Mean","Median",
+                  "Mean","Median","Total"),
+    align = "clrrrrrrrrr"
+  ) %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered","responsive"),
+    full_width = TRUE
+  ) %>%
+  add_header_above(c(" "=2, " "=2,
+                     "Recency (hari)"=2,
+                     "Frequency"=2,
+                     "Monetary (USD)"=3),
+                   bold = TRUE, color = "white", background = "#16213e") %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460") %>%
+  column_spec(2, bold = TRUE) %>%
+  row_spec(1, background = "white")
+```
+
+## Medoid (Representasi Klaster)
+
+```{r medoid_info}
+medoid_rows <- pam_model$id.med
+rfm_clean[medoid_rows, ] %>%
+  select(customer_id, customer_name, city, country,
+         recency, frequency, monetary) %>%
+  mutate(Klaster = paste0("Klaster ", 1:length(medoid_rows))) %>%
+  select(Klaster, everything()) %>%
+  kable(
+    caption = "Tabel 9. Medoid (Representasi Nyata setiap Klaster)",
+    align   = "clllllrrr"
+  ) %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered"),
+    full_width = FALSE, position = "center"
+  ) %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460") %>%
+  column_spec(1, bold = TRUE, color = "white", background = "#1a1a2e")
+```
+
+---
+
+# Visualisasi Hasil Clustering
+
+## Plot Silhouette Final
+
+```{r silhouette_final, fig.height=5.5, fig.width=9}
+sil_final <- silhouette(pam_model$clustering, dist(X))
+avg_sil   <- round(mean(sil_final[,3]), 3)
+
+fviz_silhouette(
+  sil_final,
+  palette      = c("#e94560","#0f3460"),
+  ggtheme      = theme_rfm,
+  print.summary = FALSE
+) +
+  labs(
+    title    = "Gambar 6. Silhouette Plot K-Medoids K=2",
+    subtitle = sprintf("Rata-rata Silhouette = %.3f | Nilai positif = terklaster dengan baik", avg_sil)
+  ) +
+  scale_fill_manual(
+    values = c("1" = "#e94560","2" = "#0f3460"),
+    name   = "Klaster"
+  ) +
+  scale_color_manual(
+    values = c("1" = "#e94560","2" = "#0f3460"),
+    name   = "Klaster"
+  ) +
+  geom_hline(yintercept = avg_sil,
+             linetype = "dashed", color = "#f39c12", linewidth = .8) +
+  annotate("text", x = nrow(X)/2, y = avg_sil + .01,
+           label = paste0("Avg = ", avg_sil),
+           color = "#f39c12", fontface = "bold", size = 4)
+```
+
+<div class="box purple">
+<strong> Interpretasi Gambar 6. Silhouette Plot</strong>
+<p>nilai rata-rata silhouette sebesar 0,415 menunjukkan kualitas klasterisasi cukup baik/moderat. Sebagian besar nilai silhouette positif, sehingga mayoritas pelanggan sudah masuk ke klaster yang sesuai. Namun, masih terdapat beberapa data dengan nilai mendekati 0 atau negatif yang menunjukkan adanya pelanggan yang kurang tepat pengelompokannya. Secara keseluruhan, model K=2 sudah cukup bagus, tetapi pemisahan antar klaster belum optimal.</p>
+</div>
+
+## Visualisasi Klaster dengan PCA
+
+```{r pca_cluster_plot, fig.height=6, fig.width=10}
+fviz_cluster(
+  pam_model,
+  data         = X,
+  geom         = "point",
+  ellipse.type = "convex",
+  palette      = c("#e94560","#0f3460"),
+  alpha        = .6,
+  pointsize    = 2,
+  ggtheme      = theme_rfm
+) +
+  labs(
+    title    = "Gambar 7. Visualisasi Klaster K-Medoids (Proyeksi PCA 2D)",
+    subtitle = "Elips konveks membungkus batas klaster; bintang = medoid"
+  ) +
+  theme(
+    legend.position = "bottom",
+    legend.title    = element_text(face = "bold")
+  )
+```
+
+<div class="box purple">
+<strong> Interpretasi Gambar 7. PCA Cluster Plot</strong>
+<p>Berdasarkan visualisasi klaster K-Medoids (proyeksi PCA 2D), terlihat bahwa data terbagi menjadi dua klaster yang cukup jelas. Klaster 1 (merah muda) dan klaster 2 (biru tua) terpisah terutama pada sumbu Dim1 yang menjelaskan 62,6% variasi data, sedangkan Dim2 menjelaskan 33,2%. Minimnya tumpang tindih antar area klaster menunjukkan bahwa pemisahan antar kelompok sudah cukup baik, meskipun masih terdapat area batas yang menunjukkan beberapa pelanggan memiliki karakteristik RFM yang mirip. Secara keseluruhan, hasil visualisasi mendukung bahwa model K-Medoids dengan K=2 mampu membentuk segmentasi pelanggan yang cukup jelas.</p>
+</div>
+
+## Perbandingan RFM antar Klaster
+
+```{r rfm_comparison, fig.height=9, fig.width=11}
+rfm_long <- rfm_result %>%
+  select(cluster, recency, frequency, monetary) %>%
+  pivot_longer(cols = c(recency, frequency, monetary),
+               names_to = "Metrik", values_to = "Nilai") %>%
+  mutate(
+    Metrik = factor(Metrik,
+                    levels = c("recency","frequency","monetary"),
+                    labels = c("Recency (hari)","Frequency","Monetary (USD)"))
+  )
+
+# Boxplot perbandingan
+p_cmp_box <- ggplot(rfm_long,
+                     aes(x = cluster, y = Nilai, fill = cluster)) +
+  geom_boxplot(alpha = .75, outlier.alpha = .4, outlier.size = 1.5) +
+  geom_jitter(aes(color = cluster), width = .2, alpha = .2, size = .8) +
+  scale_fill_manual(values  = c("1" = "#e94560","2" = "#0f3460")) +
+  scale_color_manual(values = c("1" = "#e94560","2" = "#0f3460")) +
+  facet_wrap(~Metrik, scales = "free_y", ncol = 3) +
+  labs(
+    title    = "Gambar 8. Distribusi RFM per Klaster",
+    subtitle = "Boxplot dengan jitter — titik = data individual",
+    x = "Klaster", y = "Nilai"
+  ) +
+  theme_rfm +
+  theme(legend.position = "none",
+        strip.background = element_rect(fill = "#1a1a2e", color = NA),
+        strip.text       = element_text(color = "white", face = "bold", size = 11))
+
+# Bar chart mean per klaster
+mean_rfm <- rfm_result %>%
+  group_by(cluster) %>%
+  summarise(
+    Recency   = mean(recency),
+    Frequency = mean(frequency),
+    Monetary  = mean(monetary),
+    .groups   = "drop"
+  ) %>%
+  pivot_longer(cols = -cluster, names_to = "Metrik", values_to = "Mean")
+
+p_cmp_bar <- ggplot(mean_rfm, aes(x = Metrik, y = Mean, fill = cluster)) +
+  geom_col(position = "dodge", width = .65, alpha = .85) +
+  geom_text(aes(label = round(Mean, 1)),
+            position = position_dodge(width = .65),
+            vjust = -.4, fontface = "bold", size = 3.5) +
+  scale_fill_manual(values  = c("1" = "#e94560","2" = "#0f3460"),
+                    labels  = c("Klaster 1","Klaster 2"),
+                    name    = "Klaster") +
+  scale_y_continuous(expand = expansion(mult = c(0, .15))) +
+  labs(
+    title    = "Gambar 9. Rata-rata RFM per Klaster",
+    subtitle = "Perbandingan mean antar segmen",
+    x = NULL, y = "Nilai Rata-rata"
+  ) +
+  theme_rfm +
+  theme(legend.position = "bottom")
+
+p_cmp_box / p_cmp_bar
+```
+
+<div class="box purple">
+<strong> Interpretasi Gambar 8 dan 9. Perbandingan RFM per Klaster</strong>
+<p><strong>Recency:</strong> Nilai recency kedua klaster relatif mirip, sehingga tidak terdapat perbedaan yang signifikan dalam waktu transaksi terakhir pelanggan antar klaster.</p>
+<p><strong>Frequency:</strong> Klaster 1 memiliki rata-rata frequency lebih tinggi dibanding Klaster 2, yang menunjukkan bahwa pelanggan pada Klaster 1 lebih sering melakukan transaksi sehingga cenderung lebih loyal dan aktif menggunakan layanan.</p>
+<p><strong>Monetary:</strong> Nilai monetary pada Klaster 1 juga lebih tinggi dibanding Klaster 2. Hal ini menunjukkan bahwa pelanggan pada Klaster 1 memberikan kontribusi pendapatan yang lebih besar bagi perusahaan.</p>
+<p><strong>Kesimpulan:</strong> Secara keseluruhan, Klaster 1 dapat dikategorikan sebagai kelompok pelanggan yang lebih aktif, loyal, dan bernilai tinggi, sedangkan Klaster 2 terdiri dari pelanggan dengan aktivitas transaksi dan kontribusi pendapatan yang lebih rendah.</p>
+</div>
+
+## Revenue dan Kontribusi per Segmen
+
+```{r revenue_plot, fig.height=5.5, fig.width=11}
+rev_summary <- rfm_result %>%
+  left_join(
+    cluster_profile %>% select(cluster, Segmen),
+    by = "cluster"
+  ) %>%
+  group_by(cluster, Segmen) %>%
+  summarise(
+    N             = n(),
+    Total_Revenue = sum(monetary),
+    Avg_Revenue   = mean(monetary),
+    .groups       = "drop"
+  ) %>%
+  mutate(
+    Pct_Revenue = round(Total_Revenue / sum(Total_Revenue) * 100, 1)
+  )
+
+p_rev_bar <- ggplot(rev_summary,
+                     aes(x = reorder(Segmen, Total_Revenue),
+                         y = Total_Revenue, fill = cluster)) +
+  geom_col(width = .55, alpha = .9) +
+  geom_text(aes(label = sprintf("$%s\n(%.1f%%)",
+                                 format(round(Total_Revenue), big.mark=","),
+                                 Pct_Revenue)),
+            hjust = -.08, fontface = "bold", size = 3.5, lineheight = 1.3) +
+  scale_fill_manual(values = c("1" = "#e94560","2" = "#0f3460")) +
+  scale_y_continuous(expand = expansion(mult = c(0, .3)),
+                     labels = dollar_format()) +
+  coord_flip() +
+  labs(title    = "Gambar 10. Total Revenue per Segmen",
+       subtitle = "Kontribusi pendapatan masing-masing klaster",
+       x = NULL, y = "Total Revenue (USD)") +
+  theme_rfm +
+  theme(legend.position = "none")
+
+p_rev_pie <- ggplot(rev_summary, aes(x = "", y = Pct_Revenue, fill = cluster)) +
+  geom_col(width = 1, color = "white", linewidth = 1.5) +
+  coord_polar("y") +
+  geom_text(aes(label = paste0(Pct_Revenue, "%\n", Segmen)),
+            position = position_stack(vjust = .5),
+            color = "white", fontface = "bold", size = 3.8, lineheight = 1.2) +
+  scale_fill_manual(values = c("1" = "#e94560","2" = "#0f3460")) +
+  labs(title = "Gambar 11. Proporsi Revenue (Pie Chart)") +
+  theme_void() +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", size = 13,
+                                  color = "#1a1a2e", hjust = .5))
+
+p_rev_bar | p_rev_pie
+```
+
+<div class="box purple">
+<strong> Interpretasi Gambar 10 dan 11. Revenue per Segmen</strong>
+<p>Grafik menunjukkan bahwa segmen <strong>High-Value Customers</strong> memberikan kontribusi revenue terbesar, yaitu $38.402 (57%), sedangkan Low-Value Customers menyumbang $29.004 (43%). Hal ini menandakan bahwa pelanggan bernilai tinggi memiliki peran lebih dominan terhadap pendapatan perusahaan.
+</p>
+Visualisasi ini membuktikan bahwa segmentasi berhasil memisahkan pelanggan berdasarkan nilai bisnisnya, sehingga segmen High-Value Customers perlu menjadi prioritas dalam strategi retensi dan loyalitas pelanggan.</p>
+</div>
+
+---
+
+# Profil Segmen dan Interpretasi
+
+**Segmen 1: High-Value Customers**
+
+Pelanggan ini merupakan kontributor utama pendapatan dengan ciri recency rendah (baru menyewa), frekuensi tinggi, dan pengeluaran terbesar. Mereka adalah pelanggan loyal yang aktif menggunakan layanan secara konsisten. Strategi yang diterapkan adalah mempertahankan dan meningkatkan loyalitas melalui layanan khusus atau penawaran eksklusif.
+
+**Segmen 2: Low-Value Customers**
+
+Kelompok ini memiliki kombinasi recency tinggi (sudah lama tidak menyewa), frekuensi rendah, dan pengeluaran kecil. Mereka mungkin adalah pelanggan sesekali, pelanggan yang sudah mulai beralih ke layanan streaming digital, atau pelanggan yang sebenarnya memiliki potensi namun belum ter-engage dengan baik. Strategi yang tepat adalah reaktivasi melalui promosi atau pendekatan yang dapat meningkatkan kembali keterlibatan mereka.
+
+---
+
+# Rekomendasi Strategi Bisnis
+
+```{r strategy_table, echo=FALSE}
+tibble(
+  Segmen      = c("High-Value","Low-Value"),
+  Prioritas   = c("Tinggi","Sedang"),
+  Tujuan      = c("Retain & Reward","Reactivate & Convert"),
+  Aksi        = c(
+    "Program loyalitas VIP; akses film terbaru lebih awal; diskon personal; survei NPS bulanan; undangan event eksklusif",
+    "Kampanye re-engagement email; diskon ; bundling paket hemat; rekomendasi berdasarkan histori; upsell ke paket premium"
+  ),
+  KPI         = c(
+    "Retention rate, CLV, NPS, churn rate",
+    "Reactivation rate, conversion rate, ARPU"
+  ),
+  Budget_Pct  = c("60%","40%")
+) %>%
+  kable(
+    caption   = "Tabel 10. Matriks Strategi Bisnis per Segmen",
+    col.names = c("Segmen","Prioritas","Tujuan Utama","Aksi yang Direkomendasikan","KPI Utama","% Anggaran"),
+    align     = "lllllc"
+  ) %>%
+  kable_styling(
+    bootstrap_options = c("striped","hover","bordered","responsive"),
+    full_width = TRUE
+  ) %>%
+  row_spec(0, bold = TRUE, color = "white", background = "#0f3460") %>%
+  row_spec(1, background = "white") %>%
+  row_spec(2, background = "white") %>%
+  column_spec(4, width = "25em")
+```
+
+---
+
+# Kesimpulan
+
+<div class="box purple">
+<strong>Kesimpulan</strong>
+</div>
+
+**1. Profil Pelanggan RFM**
+Dalam penelitian ini, profil pelanggan berhasil dibangun menggunakan metrik Recency, Frequency, dan Monetary (RFM) untuk menggambarkan pola perilaku transaksi pelanggan pada layanan rental DVD secara lebih terstruktur.
+
+**2. Klaster Optimal dan Segmentasi K-Medoids**
+Berdasarkan hasil evaluasi menggunakan metode Elbow dan Silhouette Score, diperoleh bahwa jumlah klaster optimal adalah K = 2. Selanjutnya, metode K-Medoids (PAM) menghasilkan proses segmentasi pelanggan ke dalam dua kelompok, yaitu High-Value Customers dan Low-Value Customers.
+
+**3. Interpretasi Segmen Pelanggan**
+Dua segmen pelanggan berhasil diidentifikasi dengan jelas:<br>
+- **High-Value Customers**: pelanggan aktif, sering bertransaksi, dan berkontribusi besar pada revenue yang merupakan aset paling berharga perusahaan.<br>
+- **Low-Value Customers**: pelanggan dengan aktivitas rendah yang memerlukan strategi re-engagement untuk meningkatkan nilai mereka.<br>
+
+---
